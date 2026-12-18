@@ -1,0 +1,72 @@
+.TH WEBPOSTURE 1 "December 2026" "webposture 1.1.0" "User Commands"
+.SH NAME
+webposture \- web application security posture audit
+.SH SYNOPSIS
+.B webposture
+[\fIoptions\fR] \fITARGET\fR...
+.SH DESCRIPTION
+.B webposture
+checks the externally visible security posture of websites and grades each one
+from A to F. A target is a URL or hostname; \fBhttps://\fR is assumed.
+.SH CHECKS
+Transport: HTTPS availability, HTTP to HTTPS redirect, certificate validity and
+expiry, negotiated TLS version, TLS 1.0/1.1 acceptance.
+.br
+Headers: Strict\-Transport\-Security, Content\-Security\-Policy (including weak
+directives), clickjacking protection, X\-Content\-Type\-Options, Referrer\-Policy,
+Permissions\-Policy, Cross\-Origin\-Opener\-Policy, software version disclosure,
+directory listing.
+.br
+Cookies: Secure, HttpOnly and SameSite on session\-like cookies.
+.br
+Active checks: CORS origin reflection (and the null origin), risky HTTP methods
+and TRACE echo, and about 25 sensitive paths (.git, .env, backups, SQL dumps,
+private keys, Spring actuator, phpinfo, server\-status). Each file is matched
+against a content signature and compared with a random\-path baseline, so sites
+that answer 200 for everything do not produce false positives.
+.SH OPTIONS
+.TP
+.BR \-f ", " \-\-file " " \fIFILE\fR
+Read targets from a file.
+.TP
+.BR \-\-format " " \fBtext\fR|\fBjson\fR|\fBmd\fR
+Output format (default text). \fB\-o\fR writes to a file.
+.TP
+.B \-\-passive
+Only analyse the normal page response: no CORS, method or file probes.
+.TP
+.B \-\-no\-probe
+Skip the sensitive\-file checks.
+.TP
+.B \-\-no\-legacy\-tls
+Skip TLS 1.0/1.1 probing.
+.TP
+.BR \-k ", " \-\-insecure
+Do not verify certificates (problems are still reported).
+.TP
+.BR \-\-proxy " " \fIURL\fR
+Send traffic through an HTTP proxy such as Burp Suite or ZAP (http://127.0.0.1:8080).
+.TP
+.BR \-H ", " \-\-header " " \fI"Name: value"\fR
+Extra request header, e.g. a session cookie for authenticated pages. Repeatable.
+.TP
+.B \-\-all
+Also show passed checks.
+.TP
+.BR \-\-fail\-on " " \fBcritical\fR|\fBhigh\fR|\fBmedium\fR|\fBlow\fR|\fBnever\fR
+Exit 2 when a finding at or above this severity exists (default high).
+.SH EXIT STATUS
+0 no findings at or above \fB\-\-fail\-on\fR, 2 findings, 1 usage error.
+.SH EXAMPLES
+.nf
+webposture example.com
+webposture \-f sites.txt \-\-format md \-o posture.md
+webposture https://app.example.com \-\-proxy http://127.0.0.1:8080 \-k
+webposture https://staging.example.com \-\-passive \-\-fail\-on medium
+.fi
+.SH NOTES
+Only test sites you own or are authorised to assess.
+.SH SEE ALSO
+.BR netdelta (1),
+.BR logwarden (1),
+.BR nikto (1)
